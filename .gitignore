@@ -30,3 +30,7 @@ erl_crash.dump
 
 # Language Server temporary files.
 .elixir_ls/
+
+# The installer is a separate Mix project.
+/installer/_build/
+/installer/deps/
