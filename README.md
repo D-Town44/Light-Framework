@@ -18,15 +18,61 @@ one job.
 Dependencies point one way:
 
 ```
-API ──> Workflows ──> Activities ──> SharedDB
- │          │                          ▲
- │          └──────> Queries ──────────┘
- └─────────────────> Queries
-            Workflows ──> Outbound clients
+                 API
+              │       │
+              ▼       │
+          workflows ──┼──> Outbound clients
+          │       │   │
+          ▼       ▼   ▼
+   activities    queries
+          │       │
+          ▼       ▼
+          shared_db
 ```
 
 Each layer is its own umbrella app and only lists the apps it may call as dependencies, so the
 compiler warns when a module reaches across a boundary it should not.
+
+## Getting started
+
+Install the generator (a Mix archive, like Phoenix's `phx_new`) and create a project:
+
+```bash
+mix archive.install hex light_installer   # or, from this repo: cd installer && MIX_ENV=prod mix do archive.build + archive.install
+mix light.install my_app
+cd my_app
+mix setup
+mix test
+```
+
+`mix light.install` creates an umbrella with one app per layer:
+
+```
+my_app/
+  LightDocs.md            # the conventions, for people and AI agents
+  AGENTS.md, CLAUDE.md    # point agents at LightDocs.md
+  apps/
+    my_app_api/           # inbound API (Phoenix JSON API)
+    workflows/
+    activities/
+    queries/
+    shared_db/            # Repo, schemas, migrations (Postgres)
+    example_client/       # an outbound client built on Req
+```
+
+| Option | Default | Effect |
+|--------|---------|--------|
+| `--phx` / `--no-phx` | on | Inbound API as a Phoenix JSON API, or as a plain OTP app for consumers you add |
+| `--db` / `--no-db` | on | Postgres + Ecto in `shared_db` |
+| `--example-client` / `--no-example-client` | on | `apps/example_client` |
+| `--examples` / `--no-examples` | on | A working "register a user" slice through every layer, with tests |
+| `--agent-files` / `--no-agent-files` | on | `AGENTS.md` and `CLAUDE.md` |
+| `--app`, `--module` | from the path | OTP app and base module names |
+| `--install` / `--no-install` | ask | Run `mix deps.get` afterwards |
+| `--light-path PATH`, `--light-git` | Hex | Where generated apps get `:light` from |
+
+Every generated project passes its own `mix precommit` (compile with warnings as errors, format,
+`credo --strict`, tests) out of the box.
 
 ## The library
 
@@ -65,9 +111,16 @@ end
 
 ## Development
 
+This repository holds two packages:
+
+- `/` is `:light`, the library generated projects depend on.
+- `/installer` is `:light_installer`, the archive that provides `mix light.install`
+  (see [installer/README.md](installer/README.md)).
+
 ```bash
-mix deps.get
-mix precommit   # compile --warnings-as-errors, format check, tests
+mix deps.get && mix precommit                      # the library
+cd installer && mix precommit                      # the installer's unit tests
+cd installer && mix test --only integration        # generate projects and run their precommit
 ```
 
 ## License
